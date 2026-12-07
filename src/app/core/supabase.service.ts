@@ -79,28 +79,35 @@ export class SupabaseService {
       : Promise.resolve(null);
   }
 
-  /**
-   * Envía un correo con un código de 6 dígitos (y un enlace de respaldo).
-   * En el iPhone la app instalada no comparte sesión con Safari, por eso el código es lo fiable.
-   */
-  async sendCode(email: string): Promise<boolean> {
+  /** Inicia sesión con correo y contraseña. Funciona dentro de la app instalada en el iPhone. */
+  async signIn(email: string, password: string): Promise<boolean> {
     const client = await this.ready;
     if (!client) return false;
-    const { error } = await client.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true },
-    });
-    this.error.set(error ? 'account.sendError' : null);
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    this.error.set(error ? 'account.signInError' : null);
+    if (data.user) this.user.set(data.user);
     return !error;
   }
 
-  async verifyCode(email: string, token: string): Promise<boolean> {
+  /** Crea la cuenta. Devuelve 'confirm' si Supabase pide confirmar el correo antes de entrar. */
+  async signUp(email: string, password: string): Promise<'ok' | 'confirm' | 'error'> {
     const client = await this.ready;
-    if (!client) return false;
-    const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' });
-    this.error.set(error ? 'account.codeError' : null);
-    if (data.user) this.user.set(data.user);
-    return !error;
+    if (!client) return 'error';
+    const { data, error } = await client.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: location.origin + location.pathname },
+    });
+    if (error) {
+      this.error.set(error.code === 'weak_password' ? 'account.weakPassword' : 'account.signUpError');
+      return 'error';
+    }
+    this.error.set(null);
+    if (data.session) {
+      this.user.set(data.user);
+      return 'ok';
+    }
+    return 'confirm';
   }
 
   async signOut(): Promise<void> {
