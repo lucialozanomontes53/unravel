@@ -55,28 +55,38 @@ export class SupabaseService {
   readonly signedIn = computed(() => this.user() !== null);
   readonly error = signal<I18nKey | null>(null);
 
+  /** Se resuelve cuando el SDK está cargado y hay sesión (o null si no hay clave) */
+  private readonly ready: Promise<SupabaseClient | null>;
+
   constructor() {
-    if (!this.enabled) return;
-    void import('@supabase/supabase-js').then(({ createClient }) => {
-      const client = createClient(environment.supabaseUrl, environment.supabaseAnonKey);
-      this.client = client;
-      client.auth.getUser().then(({ data }) => this.user.set(data.user));
-      client.auth.onAuthStateChange((_e, session) => this.user.set(session?.user ?? null));
-    });
+    this.ready = this.enabled ? this.connect() : Promise.resolve(null);
   }
 
-  async sendMagicLink(email: string): Promise<boolean> {
-    if (!this.client) return false;
-    const { error } = await this.client.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: window.location.origin, shouldCreateUser: true },
+  /**
+   * Sin pantalla de login: si no hay sesión guardada, la app crea un usuario anónimo
+   * en silencio. Las políticas RLS hacen que solo ese usuario (este dispositivo) lea sus datos.
+   */
+  private async connect(): Promise<SupabaseClient | null> {
+    const { createClient } = await import('@supabase/supabase-js');
+    const client = createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
     });
-    this.error.set(error ? 'account.sendError' : null);
-    return !error;
-  }
+    this.client = client;
+    client.auth.onAuthStateChange((_e, session) => this.user.set(session?.user ?? null));
 
-  async signOut(): Promise<void> {
-    await this.client?.auth.signOut();
+    const { data } = await client.auth.getSession();
+    if (data.session) {
+      this.user.set(data.session.user);
+      return client;
+    }
+    const { data: anon, error } = await client.auth.signInAnonymously();
+    if (error) {
+      console.warn('Unravel: no se pudo crear el usuario anónimo, sigo en modo local', error);
+      this.error.set('account.cloudOff');
+      return client;
+    }
+    this.user.set(anon.user);
+    return client;
   }
 
   async fetchAll(): Promise<{ entries: EmotionEntry[]; journal: JournalEntry[] } | null> {

@@ -1,6 +1,8 @@
-// Cuenta, idioma, sincronización con Supabase (enlace mágico) e instrucciones de instalación.
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+// Ajustes: idioma, estado de la nube, copia de seguridad e instrucciones de instalación.
+// No hay login: la app usa un usuario anónimo invisible (ver SupabaseService).
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { I18n, Lang } from '../../core/i18n';
+import { Store } from '../../core/store';
 import { SupabaseService } from '../../core/supabase.service';
 
 @Component({
@@ -23,21 +25,19 @@ import { SupabaseService } from '../../core/supabase.service';
       </div>
 
       <div class="card stack">
-        @if (!cloud.enabled) {
-          <p>{{ i18n.t('account.local') }}</p>
-          <p class="muted small">{{ i18n.t('account.localHint') }}</p>
-        } @else if (cloud.user(); as u) {
-          <p>{{ i18n.t('account.synced', { email: u.email ?? '' }) }}</p>
-          <button type="button" class="btn" (click)="cloud.signOut()">{{ i18n.t('account.signOut') }}</button>
-        } @else if (sent()) {
-          <p>{{ i18n.t('account.sent', { email: email() }) }}</p>
+        @if (cloud.user()) {
+          <p><span class="dot on" aria-hidden="true"></span> {{ i18n.t('account.cloudOn') }}</p>
+        } @else if (cloud.enabled && !cloud.error()) {
+          <p class="muted">{{ i18n.t('account.connecting') }}</p>
         } @else {
-          <p>{{ i18n.t('account.intro') }}</p>
-          <input type="email" autocomplete="email" placeholder="you@email.com" [value]="email()"
-                 (input)="email.set($any($event.target).value)" (keydown.enter)="send()" />
-          <button type="button" class="btn primary" [disabled]="!email().includes('@')" (click)="send()">{{ i18n.t('account.send') }}</button>
-          @if (cloud.error(); as err) { <p class="muted small">{{ i18n.t(err) }}</p> }
+          <p><span class="dot" aria-hidden="true"></span> {{ i18n.t('account.cloudOff') }}</p>
         }
+      </div>
+
+      <div class="card stack">
+        <span class="field-label">{{ i18n.t('account.backup') }}</span>
+        <p class="muted small">{{ i18n.t('account.backupHint') }}</p>
+        <button type="button" class="btn" (click)="download()">{{ i18n.t('account.download') }}</button>
       </div>
 
       @if (!installed) {
@@ -51,13 +51,17 @@ import { SupabaseService } from '../../core/supabase.service';
       }
     </section>
   `,
-  styles: `.stack { display: grid; gap: .8rem; } .stack p { margin: 0; } .steps { margin: 0; padding-left: 2.2rem; display: grid; gap: .5rem; }`,
+  styles: `
+    .stack { display: grid; gap: .8rem; } .stack p { margin: 0; }
+    .steps { margin: 0; padding-left: 2.2rem; display: grid; gap: .5rem; }
+    .dot { background: var(--line); margin-right: .35rem; } .dot.on { background: var(--ok); }
+    .btn { justify-self: start; }
+  `,
 })
 export class AccountPage {
   protected readonly cloud = inject(SupabaseService);
   protected readonly i18n = inject(I18n);
-  protected readonly email = signal('');
-  protected readonly sent = signal(false);
+  private readonly store = inject(Store);
   protected readonly langs: { id: Lang; label: string }[] = [
     { id: 'es', label: 'Español' },
     { id: 'en', label: 'English' },
@@ -67,7 +71,23 @@ export class AccountPage {
     window.matchMedia('(display-mode: standalone)').matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-  protected async send(): Promise<void> {
-    if (await this.cloud.sendMagicLink(this.email().trim())) this.sent.set(true);
+  /** Descarga un JSON con todo (registros, diario y opciones propias) */
+  protected download(): void {
+    const data = {
+      app: 'unravel',
+      exportedAt: new Date().toISOString(),
+      entries: this.store.entries(),
+      journal: this.store.journal(),
+      customTriggers: this.store.customTriggers(),
+      customReactions: this.store.customReactions(),
+      customTags: this.store.customTags(),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `unravel-${new Date().toLocaleDateString('sv')}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
