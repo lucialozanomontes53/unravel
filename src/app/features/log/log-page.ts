@@ -5,7 +5,7 @@ import { ABANDONMENT_SIGNALS, EMOTIONS, EmotionId, HEALTHY_REACTIONS, emotionByI
 import { triggerHistory } from '../../core/patterns';
 import { Store } from '../../core/store';
 import { ChipPicker } from '../../shared/chip-picker';
-import { relative } from '../../shared/format';
+import { entryDateTime } from '../../shared/format';
 
 @Component({
   selector: 'app-log-page',
@@ -21,7 +21,7 @@ export class LogPage {
   protected readonly emotions = EMOTIONS;
   protected readonly abandonmentOptions = ABANDONMENT_SIGNALS;
   protected readonly emotionById = emotionById;
-  protected readonly relative = relative;
+  protected readonly entryDateTime = entryDateTime;
 
   // Estado del formulario (signals simples: fáciles de leer y de resetear)
   protected readonly emotion = signal<EmotionId | null>(null);
