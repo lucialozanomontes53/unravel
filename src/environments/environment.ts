@@ -3,5 +3,5 @@
 // NUNCA pongas aquí la service_role key.
 export const environment = {
   supabaseUrl: 'https://syhzkrwzppijnefdxfxi.supabase.co',
-  supabaseAnonKey: '', // ← pega aquí la anon/publishable key para activar la sincronización
+  supabaseAnonKey: 'sb_publishable_TCE472iYFuHN9FRhvAzrRQ_X94uC7sc',
 };
