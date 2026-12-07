@@ -17,3 +17,5 @@ input[type=range] { width: 100%; accent-color: var(--ink); }
 .more .field + .field { margin-top: 1rem; }
 .inline input { width: 6rem; }
 .wide { width: 100%; }
+.when { display: block; font-size: .8rem; color: var(--muted); margin-top: .1rem; }
+.when::first-letter { text-transform: uppercase; }

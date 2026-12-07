@@ -104,3 +104,12 @@ describe('varios disparadores y reacciones', () => {
     expect(h?.times).toBe(1);
   });
 });
+
+import { entryDateTime } from '../shared/format';
+describe('entryDateTime', () => {
+  it('muestra día y hora', () => {
+    const s = entryDateTime('2026-12-07T13:05:00', 'es-ES');
+    expect(s).toContain('13:05');
+    expect(s).toContain('7');
+  });
+});

@@ -97,11 +97,11 @@
           <span class="dot" [style.background]="emotionById(e.emotion).color"></span>
           <div class="grow">
             <div><strong>{{ i18n.t(emotionKey(e.emotion)) }}</strong> <span class="muted">· {{ e.intensity }}/10</span></div>
+            <time class="when" [attr.datetime]="e.createdAt">{{ entryDateTime(e.createdAt, i18n.locale()) }}</time>
             @if (e.triggers.length) {
               <div class="muted small">{{ labels(e.triggers) }}@if (e.reactions.length) { → {{ labels(e.reactions) }} }@if (e.paused) { · {{ i18n.t('log.pausedMark') }} }</div>
             }
           </div>
-          <span class="muted small">{{ relative(e.createdAt, i18n.locale()) }}</span>
           <button type="button" class="icon" [attr.aria-label]="i18n.t('log.delete')" (click)="store.removeEntry(e.id)">×</button>
         </li>
       }

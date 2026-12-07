@@ -16,3 +16,11 @@ export const fullDate = (iso: string, locale: string): string =>
 /** Nombre del día de la semana (0 = domingo) */
 export const weekdayName = (day: number, locale: string): string =>
   new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(new Date(2024, 0, 7 + day));
+
+/** Fecha y hora de un registro, p. ej. «lunes, 7 dic · 13:05» */
+export function entryDateTime(iso: string, locale: string): string {
+  const d = new Date(iso);
+  const date = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'short' }).format(d);
+  const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(d);
+  return `${date} · ${time}`;
+}
