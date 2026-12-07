@@ -8,9 +8,9 @@ const entry = (p: Partial<EmotionEntry>): EmotionEntry => ({
   emotion: 'enfado',
   intensity: 7,
   tags: [],
-  trigger: null,
+  triggers: [],
   thought: null,
-  reaction: null,
+  reactions: [],
   abandonment: [],
   sleepHours: null,
   note: null,
@@ -21,9 +21,9 @@ const entry = (p: Partial<EmotionEntry>): EmotionEntry => ({
 describe('detectChains', () => {
   it('agrupa cadenas repetidas', () => {
     const chains = detectChains([
-      entry({ trigger: 'trigger.social', reaction: 'reaction.replyBadly' }),
-      entry({ trigger: 'trigger.social', reaction: 'reaction.replyBadly', intensity: 9 }),
-      entry({ trigger: 'trigger.memory', reaction: 'reaction.cry' }),
+      entry({ triggers: ['trigger.social'], reactions: ['reaction.replyBadly'] }),
+      entry({ triggers: ['trigger.social'], reactions: ['reaction.replyBadly'], intensity: 9 }),
+      entry({ triggers: ['trigger.memory'], reactions: ['reaction.cry'] }),
     ]);
     expect(chains).toHaveLength(1);
     expect(chains[0].count).toBe(2);
@@ -36,8 +36,8 @@ describe('triggerHistory', () => {
   it('resume reacciones difíciles previas', () => {
     const h = triggerHistory(
       [
-        entry({ trigger: 'trigger.social', reaction: 'reaction.replyBadly' }),
-        entry({ trigger: 'trigger.social', reaction: 'reaction.breathe' }),
+        entry({ triggers: ['trigger.social'], reactions: ['reaction.replyBadly'] }),
+        entry({ triggers: ['trigger.social'], reactions: ['reaction.breathe'] }),
       ],
       'trigger.social',
     );
@@ -67,9 +67,9 @@ describe('chainsCut', () => {
   it('cuenta pausas y reacciones sanas', () => {
     expect(
       chainsCut([
-        entry({ trigger: 'trigger.social', paused: true, reaction: 'reaction.replyBadly' }),
-        entry({ trigger: 'trigger.social', reaction: 'reaction.talk' }),
-        entry({ trigger: 'trigger.social', reaction: 'reaction.replyBadly' }),
+        entry({ triggers: ['trigger.social'], paused: true, reactions: ['reaction.replyBadly'] }),
+        entry({ triggers: ['trigger.social'], reactions: ['reaction.talk'] }),
+        entry({ triggers: ['trigger.social'], reactions: ['reaction.replyBadly'] }),
       ]),
     ).toBe(2);
   });
@@ -78,9 +78,29 @@ describe('chainsCut', () => {
 describe('detectChains con texto propio', () => {
   it('no distingue mayúsculas ni espacios', () => {
     const chains = detectChains([
-      entry({ trigger: 'Su story', reaction: 'Le bloqueo' }),
-      entry({ trigger: 'su story ', reaction: 'le bloqueo' }),
+      entry({ triggers: ['Su story'], reactions: ['Le bloqueo'] }),
+      entry({ triggers: ['su story '], reactions: ['le bloqueo'] }),
     ]);
     expect(chains[0].count).toBe(2);
+  });
+});
+
+describe('varios disparadores y reacciones', () => {
+  it('cuenta cada combinación', () => {
+    const chains = detectChains([
+      entry({ triggers: ['trigger.social', 'trigger.memory'], reactions: ['reaction.replyBadly'] }),
+      entry({ triggers: ['trigger.social'], reactions: ['reaction.replyBadly', 'reaction.cry'] }),
+    ]);
+    expect(chains).toHaveLength(1);
+    expect(chains[0].trigger).toBe('trigger.social');
+    expect(chains[0].count).toBe(2);
+  });
+
+  it('la pausa encuentra el disparador entre varios', () => {
+    const h = triggerHistory(
+      [entry({ triggers: ['trigger.memory', 'trigger.social'], reactions: ['reaction.insist'] })],
+      'trigger.social',
+    );
+    expect(h?.times).toBe(1);
   });
 });

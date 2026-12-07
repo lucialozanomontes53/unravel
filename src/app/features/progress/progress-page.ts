@@ -68,7 +68,7 @@ export class ProgressPage {
   protected readonly emotionKey = emotionKey;
 
   protected readonly reacted = computed(
-    () => this.store.entries().filter((e) => e.trigger && e.reaction && !e.paused && !HEALTHY_REACTIONS.has(e.reaction)).length,
+    () => this.store.entries().filter((e) => e.triggers.length > 0 && !e.paused && e.reactions.length > 0 && !e.reactions.some((r) => HEALTHY_REACTIONS.has(r))).length,
   );
 
   protected readonly days = computed<Day[]>(() => {
