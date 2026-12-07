@@ -31,10 +31,10 @@ export class App {
     }
   }
 
-  protected readonly nav: readonly { path: string; label: I18nKey }[] = [
-    { path: '/registro', label: 'nav.log' },
-    { path: '/patrones', label: 'nav.patterns' },
-    { path: '/diario', label: 'nav.journal' },
-    { path: '/progreso', label: 'nav.progress' },
+  protected readonly nav: readonly { path: string; label: I18nKey; icon: 'log' | 'patterns' | 'journal' | 'progress' }[] = [
+    { path: '/registro', label: 'nav.log', icon: 'log' },
+    { path: '/patrones', label: 'nav.patterns', icon: 'patterns' },
+    { path: '/diario', label: 'nav.journal', icon: 'journal' },
+    { path: '/progreso', label: 'nav.progress', icon: 'progress' },
   ];
 }
