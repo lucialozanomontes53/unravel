@@ -15,18 +15,22 @@ export class App {
   protected readonly i18n = inject(I18n);
 
   constructor() {
-    // App instalada: si hay una versión nueva publicada, se aplica sola al recargar
+    // App instalada: cuando hay versión nueva, se aplica al salir de la app
+    // (nunca mientras escribes, para no perder lo que estés registrando)
     const sw = inject(SwUpdate);
     if (sw.isEnabled) {
+      let pending = false;
       sw.versionUpdates.subscribe((e) => {
-        if (e.type === 'VERSION_READY') document.location.reload();
+        if (e.type === 'VERSION_READY') pending = true;
       });
       void sw.checkForUpdate();
       document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && pending) document.location.reload();
         if (document.visibilityState === 'visible') void sw.checkForUpdate();
       });
     }
   }
+
   protected readonly nav: readonly { path: string; label: I18nKey }[] = [
     { path: '/registro', label: 'nav.log' },
     { path: '/patrones', label: 'nav.patterns' },
