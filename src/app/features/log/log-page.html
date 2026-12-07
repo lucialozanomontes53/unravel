@@ -26,7 +26,7 @@
         <div class="chain">
           <div class="field">
             <span class="field-label">{{ i18n.t('log.trigger') }}</span>
-            <app-chip-picker [label]="i18n.t('log.triggerAria')" [options]="store.triggers()" [(selected)]="trigger"
+            <app-chip-picker [label]="i18n.t('log.triggerAria')" [options]="store.triggers()" [multiple]="true" [(selected)]="trigger"
                              (added)="store.addCustom('trigger', $event)" />
           </div>
 
@@ -51,7 +51,7 @@
 
           <div class="field">
             <span class="field-label">{{ i18n.t('log.reaction') }}</span>
-            <app-chip-picker [label]="i18n.t('log.reactionAria')" [options]="store.reactions()" [(selected)]="reaction"
+            <app-chip-picker [label]="i18n.t('log.reactionAria')" [options]="store.reactions()" [multiple]="true" [(selected)]="reaction"
                              (added)="store.addCustom('reaction', $event)" />
           </div>
 
@@ -97,8 +97,8 @@
           <span class="dot" [style.background]="emotionById(e.emotion).color"></span>
           <div class="grow">
             <div><strong>{{ i18n.t(emotionKey(e.emotion)) }}</strong> <span class="muted">· {{ e.intensity }}/10</span></div>
-            @if (e.trigger) {
-              <div class="muted small">{{ i18n.label(e.trigger) }}@if (e.reaction) { → {{ i18n.label(e.reaction) }} }@if (e.paused) { · {{ i18n.t('log.pausedMark') }} }</div>
+            @if (e.triggers.length) {
+              <div class="muted small">{{ labels(e.triggers) }}@if (e.reactions.length) { → {{ labels(e.reactions) }} }@if (e.paused) { · {{ i18n.t('log.pausedMark') }} }</div>
             }
           </div>
           <span class="muted small">{{ relative(e.createdAt, i18n.locale()) }}</span>

@@ -22,7 +22,20 @@ const LEGACY: Record<string, I18nKey> = {
   'Siento que no soy suficiente': 'signal.notEnough', 'Siento que me ignora': 'signal.ignored',
   'Necesito que me lo confirme': 'signal.needConfirm',
 };
-const migrate = (v: string | null): string | null => (v && LEGACY[v.trim()]) || v;
+const migrate = (v: string): string => LEGACY[v.trim()] ?? v;
+
+/** Versiones antiguas guardaban un solo disparador/reacción (trigger/reaction): se pasan a listas */
+type LegacyEntry = Partial<EmotionEntry> & { trigger?: string | null; reaction?: string | null };
+export const normalizeEntry = (e: LegacyEntry): EmotionEntry => {
+  const { trigger, reaction, ...rest } = e;
+  return {
+    ...(rest as EmotionEntry),
+    triggers: (e.triggers ?? (trigger ? [trigger] : [])).map(migrate),
+    reactions: (e.reactions ?? (reaction ? [reaction] : [])).map(migrate),
+    abandonment: (e.abandonment ?? []).map(migrate),
+    tags: e.tags ?? [],
+  };
+};
 
 interface Persisted {
   entries: EmotionEntry[];
@@ -41,12 +54,7 @@ const load = (): Persisted => {
     const raw = localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY);
     if (!raw) return empty;
     const data = { ...empty, ...(JSON.parse(raw) as Partial<Persisted>) };
-    data.entries = data.entries.map((e) => ({
-      ...e,
-      trigger: migrate(e.trigger),
-      reaction: migrate(e.reaction),
-      abandonment: e.abandonment.map((a) => migrate(a) ?? a),
-    }));
+    data.entries = data.entries.map((e) => normalizeEntry(e));
     return data;
   } catch {
     return empty;
@@ -75,10 +83,10 @@ export class Store {
   readonly sortedEntries = computed(() => byDateDesc(this.entries()));
   readonly sortedJournal = computed(() => byDateDesc(this.journal()));
   readonly triggers = computed(() =>
-    uniq([...DEFAULT_TRIGGERS, ...this.customTriggers(), ...this.entries().map((e) => e.trigger ?? '')]),
+    uniq([...DEFAULT_TRIGGERS, ...this.customTriggers(), ...this.entries().flatMap((e) => e.triggers)]),
   );
   readonly reactions = computed(() =>
-    uniq([...DEFAULT_REACTIONS, ...this.customReactions(), ...this.entries().map((e) => e.reaction ?? '')]),
+    uniq([...DEFAULT_REACTIONS, ...this.customReactions(), ...this.entries().flatMap((e) => e.reactions)]),
   );
   readonly tags = computed(() => uniq([...this.customTags(), ...this.entries().flatMap((e) => e.tags)]));
   readonly chains = computed(() => detectChains(this.entries()));

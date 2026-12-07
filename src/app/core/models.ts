@@ -59,9 +59,11 @@ export interface EmotionEntry {
   emotion: EmotionId;
   intensity: number; // 1-10
   tags: string[];
-  trigger: string | null;
+  /** Disparadores (puede haber varios) */
+  triggers: string[];
   thought: string | null;
-  reaction: string | null;
+  /** Reacciones (puede haber varias) */
+  reactions: string[];
   abandonment: string[];
   sleepHours: number | null;
   note: string | null;

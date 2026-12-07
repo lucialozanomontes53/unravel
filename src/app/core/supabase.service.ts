@@ -12,8 +12,10 @@ interface EntryRow {
   intensity: number;
   tags: string[];
   trigger: string | null;
+  triggers: string[] | null;
   thought: string | null;
   reaction: string | null;
+  reactions: string[] | null;
   abandonment: string[];
   sleep_hours: number | null;
   note: string | null;
@@ -30,12 +32,15 @@ interface JournalRow {
 
 const toEntryRow = (e: EmotionEntry): EntryRow => ({
   id: e.id, created_at: e.createdAt, emotion: e.emotion, intensity: e.intensity, tags: e.tags,
-  trigger: e.trigger, thought: e.thought, reaction: e.reaction, abandonment: e.abandonment,
+  // trigger/reaction (columnas antiguas) guardan el primero para compatibilidad
+  trigger: e.triggers[0] ?? null, triggers: e.triggers, thought: e.thought,
+  reaction: e.reactions[0] ?? null, reactions: e.reactions, abandonment: e.abandonment,
   sleep_hours: e.sleepHours, note: e.note, paused: e.paused,
 });
 const fromEntryRow = (r: EntryRow): EmotionEntry => ({
   id: r.id, createdAt: r.created_at, emotion: r.emotion, intensity: r.intensity, tags: r.tags ?? [],
-  trigger: r.trigger, thought: r.thought, reaction: r.reaction, abandonment: r.abandonment ?? [],
+  triggers: r.triggers ?? (r.trigger ? [r.trigger] : []), thought: r.thought,
+  reactions: r.reactions ?? (r.reaction ? [r.reaction] : []), abandonment: r.abandonment ?? [],
   sleepHours: r.sleep_hours, note: r.note, paused: r.paused,
 });
 const toJournalRow = (j: JournalEntry): JournalRow => ({

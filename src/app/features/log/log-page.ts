@@ -41,13 +41,17 @@ export class LogPage {
 
   /** Historial del disparador elegido para ofrecer la pausa */
   protected readonly history = computed(() => {
-    const t = this.trigger()[0];
-    return t ? triggerHistory(this.store.entries(), t) : null;
+    // Primer disparador elegido que ya tenga historial con reacciones difíciles
+    for (const t of this.trigger()) {
+      const h = triggerHistory(this.store.entries(), t);
+      if (h && h.reactions.length) return h;
+    }
+    return null;
   });
   protected readonly offerPause = computed(() => {
     const h = this.history();
-    const r = this.reaction()[0];
-    return !!h && h.reactions.length > 0 && !this.paused() && (!r || !HEALTHY_REACTIONS.has(r));
+    const healthyChosen = this.reaction().some((r) => HEALTHY_REACTIONS.has(r));
+    return !!h && !this.paused() && !healthyChosen;
   });
   protected readonly pauseText = computed(() => {
     const h = this.history();
@@ -57,6 +61,10 @@ export class LogPage {
   });
 
   protected readonly recent = computed(() => this.store.sortedEntries().slice(0, 5));
+
+  protected labels(values: string[]): string {
+    return values.map((v) => this.i18n.label(v)).join(', ');
+  }
 
   protected pause(): void {
     this.store.startPause(20);
@@ -74,9 +82,9 @@ export class LogPage {
       emotion,
       intensity: this.intensity(),
       tags: this.tags(),
-      trigger: this.trigger()[0] ?? null,
+      triggers: this.trigger(),
       thought: this.thought().trim() || null,
-      reaction: this.reaction()[0] ?? null,
+      reactions: this.reaction(),
       abandonment: this.abandonment(),
       sleepHours: sleep === '' ? null : Number(sleep),
       note: this.note().trim() || null,

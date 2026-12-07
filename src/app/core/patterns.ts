@@ -36,28 +36,36 @@ const mode = <T>(items: T[]): T => {
 
 const avg = (ns: number[]): number => (ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : 0);
 
-/** Agrupa registros con la cadena completa disparador → emoción → reacción. */
+/**
+ * Agrupa registros por cadena disparador → emoción → reacción.
+ * Un registro con varios disparadores o reacciones cuenta en cada combinación.
+ */
 export function detectChains(entries: EmotionEntry[], minCount = 2): Chain[] {
-  const groups = new Map<string, EmotionEntry[]>();
+  const groups = new Map<string, { trigger: string; reaction: string; list: EmotionEntry[] }>();
   for (const e of entries) {
-    if (!e.trigger || !e.reaction) continue;
-    const key = `${norm(e.trigger)}|${e.emotion}|${norm(e.reaction)}`;
-    groups.set(key, [...(groups.get(key) ?? []), e]);
+    for (const t of e.triggers) {
+      for (const r of e.reactions) {
+        const key = `${norm(t)}|${e.emotion}|${norm(r)}`;
+        const g = groups.get(key) ?? { trigger: t.trim(), reaction: r.trim(), list: [] };
+        g.list.push(e);
+        groups.set(key, g);
+      }
+    }
   }
   return [...groups.entries()]
-    .filter(([, list]) => list.length >= minCount)
-    .map(([key, list]) => {
-      const sorted = [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    .filter(([, g]) => g.list.length >= minCount)
+    .map(([key, g]) => {
+      const sorted = [...g.list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       return {
         key,
-        trigger: sorted[0].trigger!,
+        trigger: g.trigger,
         emotion: sorted[0].emotion,
-        reaction: sorted[0].reaction!,
-        count: list.length,
-        avgIntensity: Math.round(avg(list.map((e) => e.intensity)) * 10) / 10,
+        reaction: g.reaction,
+        count: g.list.length,
+        avgIntensity: Math.round(avg(g.list.map((e) => e.intensity)) * 10) / 10,
         lastAt: sorted[0].createdAt,
-        usualTime: mode(list.map((e) => timeBand(e.createdAt))),
-        healthy: HEALTHY_REACTIONS.has(sorted[0].reaction!),
+        usualTime: mode(g.list.map((e) => timeBand(e.createdAt))),
+        healthy: HEALTHY_REACTIONS.has(g.reaction),
       };
     })
     .sort((a, b) => Number(a.healthy) - Number(b.healthy) || b.count - a.count);
@@ -75,7 +83,7 @@ export interface TriggerHistory {
 export function triggerHistory(entries: EmotionEntry[], trigger: string): TriggerHistory | null {
   const t = norm(trigger);
   if (!t) return null;
-  const list = entries.filter((e) => e.trigger && norm(e.trigger) === t);
+  const list = entries.filter((e) => e.triggers.some((x) => norm(x) === t));
   if (list.length === 0) return null;
   const count = <K extends string>(keys: K[]) => {
     const m = new Map<K, number>();
@@ -83,10 +91,10 @@ export function triggerHistory(entries: EmotionEntry[], trigger: string): Trigge
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   };
   return {
-    trigger: list[0].trigger!,
+    trigger: trigger.trim(),
     times: list.length,
     reactions: count(
-      list.map((e) => e.reaction).filter((r): r is string => !!r && !HEALTHY_REACTIONS.has(r)),
+      list.flatMap((e) => e.reactions).filter((r) => !HEALTHY_REACTIONS.has(r)),
     ).map(([reaction, c]) => ({ reaction, count: c })),
     emotions: count(list.map((e) => e.emotion)).map(([emotion, c]) => ({ emotion, count: c })),
   };
@@ -176,5 +184,5 @@ export function contextInsights(entries: EmotionEntry[]): ContextInsight[] {
 
 /** Cadenas cortadas: registros con disparador conocido donde se pausó o la reacción fue sana. */
 export function chainsCut(entries: EmotionEntry[]): number {
-  return entries.filter((e) => e.trigger && (e.paused || (e.reaction && HEALTHY_REACTIONS.has(e.reaction)))).length;
+  return entries.filter((e) => e.triggers.length > 0 && (e.paused || e.reactions.some((r) => HEALTHY_REACTIONS.has(r)))).length;
 }
