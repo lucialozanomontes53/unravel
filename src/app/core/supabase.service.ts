@@ -55,63 +55,38 @@ export class SupabaseService {
   readonly signedIn = computed(() => this.user() !== null);
   readonly error = signal<I18nKey | null>(null);
 
-  /** Se resuelve cuando el SDK está cargado (o null si no hay clave) */
+  /** Se resuelve cuando el SDK está cargado y hay sesión (o null si no hay clave) */
   private readonly ready: Promise<SupabaseClient | null>;
 
   constructor() {
-    this.ready = this.enabled
-      ? import('@supabase/supabase-js').then(({ createClient }) => {
-          // PKCE: el enlace del correo vuelve con ?code=… (no con #token), así no choca con el router por hash
-          const client = createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
-            auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true },
-          });
-          this.client = client;
-          client.auth.getUser().then(({ data }) => this.user.set(data.user));
-          client.auth.onAuthStateChange((_e, session) => {
-            this.user.set(session?.user ?? null);
-            // Limpia ?code=… de la barra de direcciones tras entrar
-            if (session && location.search.includes('code=')) {
-              history.replaceState(null, '', location.pathname + location.hash);
-            }
-          });
-          return client;
-        })
-      : Promise.resolve(null);
+    this.ready = this.enabled ? this.connect() : Promise.resolve(null);
   }
 
-  /** Inicia sesión con correo y contraseña. Funciona dentro de la app instalada en el iPhone. */
-  async signIn(email: string, password: string): Promise<boolean> {
-    const client = await this.ready;
-    if (!client) return false;
-    const { data, error } = await client.auth.signInWithPassword({ email, password });
-    this.error.set(error ? 'account.signInError' : null);
-    if (data.user) this.user.set(data.user);
-    return !error;
-  }
-
-  /** Crea la cuenta. Devuelve 'confirm' si Supabase pide confirmar el correo antes de entrar. */
-  async signUp(email: string, password: string): Promise<'ok' | 'confirm' | 'error'> {
-    const client = await this.ready;
-    if (!client) return 'error';
-    const { data, error } = await client.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: location.origin + location.pathname },
+  /**
+   * Sin pantalla de login: si no hay sesión guardada, la app crea un usuario anónimo
+   * en silencio. Las políticas RLS hacen que solo ese usuario (este dispositivo) lea sus datos.
+   */
+  private async connect(): Promise<SupabaseClient | null> {
+    const { createClient } = await import('@supabase/supabase-js');
+    const client = createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
     });
-    if (error) {
-      this.error.set(error.code === 'weak_password' ? 'account.weakPassword' : 'account.signUpError');
-      return 'error';
-    }
-    this.error.set(null);
-    if (data.session) {
-      this.user.set(data.user);
-      return 'ok';
-    }
-    return 'confirm';
-  }
+    this.client = client;
+    client.auth.onAuthStateChange((_e, session) => this.user.set(session?.user ?? null));
 
-  async signOut(): Promise<void> {
-    await this.client?.auth.signOut();
+    const { data } = await client.auth.getSession();
+    if (data.session) {
+      this.user.set(data.session.user);
+      return client;
+    }
+    const { data: anon, error } = await client.auth.signInAnonymously();
+    if (error) {
+      console.warn('Unravel: no se pudo crear el usuario anónimo, sigo en modo local', error);
+      this.error.set('account.cloudOff');
+      return client;
+    }
+    this.user.set(anon.user);
+    return client;
   }
 
   async fetchAll(): Promise<{ entries: EmotionEntry[]; journal: JournalEntry[] } | null> {
