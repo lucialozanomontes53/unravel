@@ -31,6 +31,10 @@ import { SupabaseService } from '../../core/supabase.service';
           <p class="muted">{{ i18n.t('account.connecting') }}</p>
         } @else {
           <p><span class="dot" aria-hidden="true"></span> {{ i18n.t('account.cloudOff') }}</p>
+          @if (cloud.enabled) {
+            @if (cloud.detail(); as d) { <p class="muted tiny">{{ d }}</p> }
+            <button type="button" class="btn" (click)="cloud.retry()">{{ i18n.t('account.retry') }}</button>
+          }
         }
       </div>
 
@@ -55,7 +59,7 @@ import { SupabaseService } from '../../core/supabase.service';
     .stack { display: grid; gap: .8rem; } .stack p { margin: 0; }
     .steps { margin: 0; padding-left: 2.2rem; display: grid; gap: .5rem; }
     .dot { background: var(--line); margin-right: .35rem; } .dot.on { background: var(--ok); }
-    .btn { justify-self: start; }
+    .btn { justify-self: start; } .tiny { font-size: .75rem; word-break: break-word; }
   `,
 })
 export class AccountPage {

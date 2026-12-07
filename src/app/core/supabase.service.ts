@@ -45,6 +45,13 @@ const fromJournalRow = (r: JournalRow): JournalEntry => ({
   id: r.id, createdAt: r.created_at, emotion: r.emotion, prompt: r.prompt, text: r.body,
 });
 
+/**
+ * En Vercel se habla con Supabase a través de /sb del propio dominio (vercel.json lo reenvía):
+ * algunas redes y Safari con Relay privado no conectan bien con supabase.co directamente.
+ */
+const baseUrl = (): string =>
+  location.hostname.endsWith('.vercel.app') ? `${location.origin}/sb` : environment.supabaseUrl;
+
 @Injectable({ providedIn: 'root' })
 export class SupabaseService {
   // El SDK se carga bajo demanda para que la app arranque rápido
@@ -54,12 +61,29 @@ export class SupabaseService {
   readonly user = signal<User | null>(null);
   readonly signedIn = computed(() => this.user() !== null);
   readonly error = signal<I18nKey | null>(null);
+  /** Motivo técnico del último fallo de conexión (se muestra pequeño en Ajustes) */
+  readonly detail = signal<string | null>(null);
 
   /** Se resuelve cuando el SDK está cargado y hay sesión (o null si no hay clave) */
-  private readonly ready: Promise<SupabaseClient | null>;
+  private ready: Promise<SupabaseClient | null>;
 
   constructor() {
-    this.ready = this.enabled ? this.connect() : Promise.resolve(null);
+    this.ready = this.enabled ? this.connect().catch((e: unknown) => this.fail(e)) : Promise.resolve(null);
+  }
+
+  /** Reintenta la conexión (botón en Ajustes) */
+  async retry(): Promise<void> {
+    this.error.set(null);
+    this.detail.set(null);
+    this.ready = this.connect().catch((e: unknown) => this.fail(e));
+    await this.ready;
+  }
+
+  private fail(e: unknown): null {
+    console.warn('Unravel: sin conexión con Supabase', e);
+    this.error.set('account.cloudOff');
+    this.detail.set(e instanceof Error ? e.message : String(e));
+    return null;
   }
 
   /**
@@ -68,8 +92,14 @@ export class SupabaseService {
    */
   private async connect(): Promise<SupabaseClient | null> {
     const { createClient } = await import('@supabase/supabase-js');
-    const client = createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    const client = createClient(baseUrl(), environment.supabaseAnonKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
+        // Misma clave de sesión con y sin proxy
+        storageKey: 'sb-syhzkrwzppijnefdxfxi-auth-token',
+      },
     });
     this.client = client;
     client.auth.onAuthStateChange((_e, session) => this.user.set(session?.user ?? null));
@@ -83,8 +113,10 @@ export class SupabaseService {
     if (error) {
       console.warn('Unravel: no se pudo crear el usuario anónimo, sigo en modo local', error);
       this.error.set('account.cloudOff');
+      this.detail.set(`${error.code ?? error.name}: ${error.message}`);
       return client;
     }
+    this.detail.set(null);
     this.user.set(anon.user);
     return client;
   }

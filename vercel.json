@@ -7,7 +7,18 @@
   "headers": [
     {
       "source": "/(ngsw-worker.js|ngsw.json|index.html|manifest.webmanifest)",
-      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/sb/:path*",
+      "destination": "https://syhzkrwzppijnefdxfxi.supabase.co/:path*"
     }
   ]
 }
