@@ -55,23 +55,51 @@ export class SupabaseService {
   readonly signedIn = computed(() => this.user() !== null);
   readonly error = signal<I18nKey | null>(null);
 
+  /** Se resuelve cuando el SDK está cargado (o null si no hay clave) */
+  private readonly ready: Promise<SupabaseClient | null>;
+
   constructor() {
-    if (!this.enabled) return;
-    void import('@supabase/supabase-js').then(({ createClient }) => {
-      const client = createClient(environment.supabaseUrl, environment.supabaseAnonKey);
-      this.client = client;
-      client.auth.getUser().then(({ data }) => this.user.set(data.user));
-      client.auth.onAuthStateChange((_e, session) => this.user.set(session?.user ?? null));
-    });
+    this.ready = this.enabled
+      ? import('@supabase/supabase-js').then(({ createClient }) => {
+          // PKCE: el enlace del correo vuelve con ?code=… (no con #token), así no choca con el router por hash
+          const client = createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
+            auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true },
+          });
+          this.client = client;
+          client.auth.getUser().then(({ data }) => this.user.set(data.user));
+          client.auth.onAuthStateChange((_e, session) => {
+            this.user.set(session?.user ?? null);
+            // Limpia ?code=… de la barra de direcciones tras entrar
+            if (session && location.search.includes('code=')) {
+              history.replaceState(null, '', location.pathname + location.hash);
+            }
+          });
+          return client;
+        })
+      : Promise.resolve(null);
   }
 
-  async sendMagicLink(email: string): Promise<boolean> {
-    if (!this.client) return false;
-    const { error } = await this.client.auth.signInWithOtp({
+  /**
+   * Envía un correo con un código de 6 dígitos (y un enlace de respaldo).
+   * En el iPhone la app instalada no comparte sesión con Safari, por eso el código es lo fiable.
+   */
+  async sendCode(email: string): Promise<boolean> {
+    const client = await this.ready;
+    if (!client) return false;
+    const { error } = await client.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: window.location.origin, shouldCreateUser: true },
+      options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true },
     });
     this.error.set(error ? 'account.sendError' : null);
+    return !error;
+  }
+
+  async verifyCode(email: string, token: string): Promise<boolean> {
+    const client = await this.ready;
+    if (!client) return false;
+    const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' });
+    this.error.set(error ? 'account.codeError' : null);
+    if (data.user) this.user.set(data.user);
     return !error;
   }
 
