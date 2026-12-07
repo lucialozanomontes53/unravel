@@ -1,0 +1,22 @@
+<header class="top">
+  <a routerLink="/registro" class="brand">unravel</a>
+  <div class="row">
+    <button type="button" class="lang" [attr.aria-label]="i18n.t('lang.aria')" (click)="i18n.toggle()">
+      {{ i18n.lang() === 'es' ? 'EN' : 'ES' }}
+    </button>
+    <a routerLink="/momento-dificil" class="crisis">{{ i18n.t('app.crisis') }}</a>
+    <a routerLink="/cuenta" class="icon" [attr.aria-label]="i18n.t('app.account')">●</a>
+  </div>
+</header>
+
+<app-pause-banner />
+
+<main>
+  <router-outlet />
+</main>
+
+<nav class="bottom" [attr.aria-label]="i18n.t('nav.aria')">
+  @for (n of nav; track n.path) {
+    <a [routerLink]="n.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ i18n.t(n.label) }}</a>
+  }
+</nav>
