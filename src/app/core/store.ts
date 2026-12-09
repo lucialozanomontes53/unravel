@@ -158,6 +158,35 @@ export class Store {
     target.update((l) => uniq([...l, v]));
   }
 
+  /**
+   * Restaura una copia descargada desde Ajustes (p. ej. tras reinstalar la app en el iPhone,
+   * que crea un usuario anónimo nuevo). Las entradas reciben ids nuevos porque los antiguos
+   * pertenecen al usuario anterior en Supabase. Se omiten las que ya existen (misma fecha).
+   * Devuelve cuántos registros y entradas del diario se han añadido.
+   */
+  importBackup(raw: unknown): number {
+    if (!raw || typeof raw !== 'object' || (raw as { app?: unknown }).app !== 'unravel') {
+      throw new Error('invalid backup');
+    }
+    const b = raw as Partial<Persisted>;
+    const seenE = new Set(this.entries().map((e) => e.createdAt));
+    const seenJ = new Set(this.journal().map((j) => j.createdAt));
+    const entries = (b.entries ?? [])
+      .filter((e) => e?.createdAt && !seenE.has(e.createdAt))
+      .map((e) => ({ ...normalizeEntry(e), id: newId() }));
+    const journal = (b.journal ?? [])
+      .filter((j) => j?.createdAt && !seenJ.has(j.createdAt))
+      .map((j) => ({ ...j, id: newId() }));
+    this.entries.update((l) => [...l, ...entries]);
+    this.journal.update((l) => [...l, ...journal]);
+    this.customTriggers.update((l) => uniq([...l, ...(b.customTriggers ?? [])]));
+    this.customReactions.update((l) => uniq([...l, ...(b.customReactions ?? [])]));
+    this.customTags.update((l) => uniq([...l, ...(b.customTags ?? [])]));
+    void this.cloud.upsertEntries(entries);
+    void this.cloud.upsertJournal(journal);
+    return entries.length + journal.length;
+  }
+
   startPause(minutes = 20): void {
     this.pauseEndsAt.set(new Date(Date.now() + minutes * 60_000).toISOString());
   }

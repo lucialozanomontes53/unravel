@@ -54,14 +54,14 @@
       "purpose": "any"
     },
     {
-      "src": "icons/icon-512x512.png",
+      "src": "icons/icon-maskable-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
   ],
   "description": "Emotion log and pattern finder · Registro emocional y patrones",
-  "background_color": "#faf9f7",
+  "background_color": "#f1efea",
   "theme_color": "#faf9f7",
   "orientation": "portrait"
 }
