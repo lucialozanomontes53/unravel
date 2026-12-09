@@ -4,7 +4,8 @@ import { I18nKey } from './i18n';
 
 export type EmotionId =
   | 'enfado' | 'tristeza' | 'ansiedad' | 'miedo' | 'celos'
-  | 'culpa' | 'verguenza' | 'soledad' | 'calma' | 'alegria';
+  | 'culpa' | 'verguenza' | 'soledad'
+  | 'calma' | 'alegria' | 'gratitud' | 'orgullo' | 'carino' | 'ilusion' | 'alivio';
 
 export interface EmotionDef {
   id: EmotionId;
@@ -25,12 +26,19 @@ export const EMOTIONS: readonly EmotionDef[] = [
   { id: 'soledad', color: '#8aa5a8', positive: false },
   { id: 'calma', color: '#9cc3b0', positive: true },
   { id: 'alegria', color: '#e3bf6f', positive: true },
+  { id: 'gratitud', color: '#e6a77f', positive: true },
+  { id: 'orgullo', color: '#b4a3d6', positive: true },
+  { id: 'carino', color: '#e8a3b4', positive: true },
+  { id: 'ilusion', color: '#8ec5d6', positive: true },
+  { id: 'alivio', color: '#a9c98b', positive: true },
 ];
 
 export const emotionKey = (id: EmotionId): I18nKey => `emotion.${id}`;
 
 export const emotionById = (id: EmotionId): EmotionDef =>
   EMOTIONS.find((e) => e.id === id) ?? EMOTIONS[0];
+
+export const isPositive = (id: EmotionId): boolean => emotionById(id).positive;
 
 // Los valores predefinidos se guardan como claves de traducción (p. ej. 'trigger.social'),
 // así se muestran en el idioma elegido. Los que añade la usuaria se guardan como texto.

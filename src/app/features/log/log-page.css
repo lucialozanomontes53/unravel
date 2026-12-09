@@ -19,3 +19,7 @@ input[type=range] { width: 100%; accent-color: var(--ink); }
 .wide { width: 100%; }
 .when { display: block; font-size: .8rem; color: var(--muted); margin-top: .1rem; }
 .when::first-letter { text-transform: uppercase; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; gap: 3px; background: var(--soft); border-radius: 12px; }
+.modes button { border: 0; background: transparent; padding: .55rem; border-radius: 10px; font: inherit; color: var(--muted); cursor: pointer; }
+.modes button.on { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+.moment { margin: .3rem 0 0; font-size: .9rem; line-height: 1.4; }
