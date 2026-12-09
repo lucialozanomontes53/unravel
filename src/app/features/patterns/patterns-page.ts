@@ -1,4 +1,4 @@
-// Detector de patrones: cadenas repetidas, señales de abandono y contexto.
+// Detector de patrones: cadenas repetidas, sensaciones de fondo y contexto.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n';

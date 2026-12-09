@@ -100,14 +100,15 @@ export function triggerHistory(entries: EmotionEntry[], trigger: string): Trigge
   };
 }
 
-// Frases que suelen acompañar al miedo al abandono (se buscan en el pensamiento y la nota)
+// Frases que suelen acompañar a estas sensaciones de fondo (se buscan en el pensamiento y la nota)
 const ABANDONMENT_PHRASES: readonly RegExp[] = [
-  /me va a dejar/, /se va a ir/, /no le importo/, /no soy suficiente/, /me ignora/,
-  /me ha olvidado/, /ya no me quiere/, /me reemplaz/, /me sustitu/, /no valgo/,
-  /estoy sola/, /nadie me/, /prefiere a otra/,
+  /no soy suficiente/, /no valgo/, /no puedo más/, /no llego a todo/, /todo me sale mal/,
+  /soy un desastre/, /estoy sola/, /nadie me/, /no le importo/, /me ignora/,
+  /me va a dejar/, /se va a ir/, /me ha olvidado/, /ya no me quiere/, /me reemplaz/, /me sustitu/, /prefiere a otra/,
   // inglés
-  /going to leave/, /will leave me/, /doesn'?t care/, /not enough/, /ignor(es|ing) me/,
-  /forgot(ten)? me/, /doesn'?t love me/, /replac(e|ed|ing) me/, /i'?m alone/, /nobody/, /no one/,
+  /not enough/, /can'?t do this/, /i'?m a mess/, /everything goes wrong/, /i'?m alone/,
+  /nobody/, /no one/, /ignor(es|ing) me/, /going to leave/, /will leave me/, /doesn'?t care/,
+  /forgot(ten)? me/, /doesn'?t love me/, /replac(e|ed|ing) me/,
 ];
 
 export function abandonmentScore(e: EmotionEntry): number {
