@@ -1,7 +1,8 @@
 // Registro rápido: emoción + intensidad en segundos, y la cadena completa si apetece.
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { I18n, I18nKey } from '../../core/i18n';
-import { ABANDONMENT_SIGNALS, EMOTIONS, EmotionId, HEALTHY_REACTIONS, emotionById, emotionKey } from '../../core/models';
+import { ABANDONMENT_SIGNALS, EMOTIONS, EmotionId, HEALTHY_REACTIONS, emotionById, emotionKey, isPositive } from '../../core/models';
 import { triggerHistory } from '../../core/patterns';
 import { Store } from '../../core/store';
 import { ChipPicker } from '../../shared/chip-picker';
@@ -18,10 +19,17 @@ export class LogPage {
   protected readonly store = inject(Store);
   protected readonly i18n = inject(I18n);
   protected readonly emotionKey = emotionKey;
-  protected readonly emotions = EMOTIONS;
+  protected readonly isPositive = isPositive;
   protected readonly abandonmentOptions = ABANDONMENT_SIGNALS;
   protected readonly emotionById = emotionById;
   protected readonly entryDateTime = entryDateTime;
+
+  /** Modo del registro: algo difícil (cadena completa) o algo bonito (emoción + qué pasó) */
+  protected readonly mode = signal<'hard' | 'happy'>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('modo') === 'bonito' ? 'happy' : 'hard',
+  );
+  protected readonly happy = computed(() => this.mode() === 'happy');
+  protected readonly emotions = computed(() => EMOTIONS.filter((e) => e.positive === this.happy()));
 
   // Estado del formulario (signals simples: fáciles de leer y de resetear)
   protected readonly emotion = signal<EmotionId | null>(null);
@@ -62,6 +70,12 @@ export class LogPage {
 
   protected readonly recent = computed(() => this.store.sortedEntries().slice(0, 5));
 
+  protected setMode(mode: 'hard' | 'happy'): void {
+    if (mode === this.mode()) return;
+    this.mode.set(mode);
+    this.reset();
+  }
+
   protected labels(values: string[]): string {
     return values.map((v) => this.i18n.label(v)).join(', ');
   }
@@ -78,17 +92,19 @@ export class LogPage {
     const emotion = this.emotion();
     if (!emotion) return;
     const sleep = this.sleep().trim();
+    // En un momento bonito no se guarda la cadena difícil aunque se hubiera rellenado antes
+    const happy = this.happy();
     this.store.addEntry({
       emotion,
       intensity: this.intensity(),
       tags: this.tags(),
-      triggers: this.trigger(),
-      thought: this.thought().trim() || null,
-      reactions: this.reaction(),
-      abandonment: this.abandonment(),
+      triggers: happy ? [] : this.trigger(),
+      thought: happy ? null : this.thought().trim() || null,
+      reactions: happy ? [] : this.reaction(),
+      abandonment: happy ? [] : this.abandonment(),
       sleepHours: sleep === '' ? null : Number(sleep),
       note: this.note().trim() || null,
-      paused: this.paused(),
+      paused: !happy && this.paused(),
     });
     this.savedMsg.set(emotionById(emotion).positive ? 'log.savedPositive' : 'log.saved');
     setTimeout(() => this.savedMsg.set(null), 3500);

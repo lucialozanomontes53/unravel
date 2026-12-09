@@ -16,6 +16,11 @@ const PROMPTS_ES: Record<EmotionId | 'general', string[]> = {
   soledad: ['¿Con quién me gustaría hablar ahora?', '¿Qué me hace sentir acompañada aunque esté sola?'],
   calma: ['¿Qué ha ayudado a que hoy me sienta así?', '¿Cómo puedo repetirlo?'],
   alegria: ['¿Qué ha pasado hoy que quiero recordar?', '¿Quién ha estado conmigo en este momento bueno?'],
+  gratitud: ['¿Qué tres cosas agradezco hoy, aunque sean pequeñas?', '¿A quién me gustaría darle las gracias?'],
+  orgullo: ['¿Qué he hecho hoy que antes me habría costado?', '¿Qué dice esto de mí?'],
+  carino: ['¿Quién me ha hecho sentir querida hoy?', '¿Cómo me he cuidado yo a mí misma?'],
+  ilusion: ['¿Qué me hace ilusión que llegue?', '¿Qué paso pequeño puedo dar hacia ello?'],
+  alivio: ['¿Qué peso me he quitado de encima?', '¿Qué me ayudó a soltarlo?'],
   general: ['¿Qué me ha pesado hoy?', '¿Qué me ha sostenido hoy?', '¿Qué me digo a mí misma últimamente?'],
 };
 
@@ -30,6 +35,11 @@ const PROMPTS_EN: Record<EmotionId | 'general', string[]> = {
   soledad: ['Who would I like to talk to right now?', 'What makes me feel accompanied even when I am alone?'],
   calma: ['What helped me feel like this today?', 'How can I do it again?'],
   alegria: ['What happened today that I want to remember?', 'Who was with me in this good moment?'],
+  gratitud: ['What three things am I grateful for today, even small ones?', 'Who would I like to thank?'],
+  orgullo: ['What did I do today that would have been hard for me before?', 'What does this say about me?'],
+  carino: ['Who made me feel loved today?', 'How did I take care of myself?'],
+  ilusion: ['What am I looking forward to?', 'What small step can I take towards it?'],
+  alivio: ['What weight have I let go of?', 'What helped me let it go?'],
   general: ['What weighed on me today?', 'What held me up today?', 'What have I been telling myself lately?'],
 };
 

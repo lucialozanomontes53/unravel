@@ -5,8 +5,13 @@
   </header>
 
   <div class="card">
+    <div class="modes" role="tablist" [attr.aria-label]="i18n.t('log.mode.aria')">
+      <button type="button" role="tab" [attr.aria-selected]="!happy()" [class.on]="!happy()" (click)="setMode('hard')">{{ i18n.t('log.mode.hard') }}</button>
+      <button type="button" role="tab" [attr.aria-selected]="happy()" [class.on]="happy()" (click)="setMode('happy')">{{ i18n.t('log.mode.happy') }}</button>
+    </div>
+
     <div class="emotions" role="radiogroup" [attr.aria-label]="i18n.t('log.emotion')">
-      @for (e of emotions; track e.id) {
+      @for (e of emotions(); track e.id) {
         <button type="button" class="emo" role="radio" [attr.aria-checked]="emotion() === e.id"
                 [class.on]="emotion() === e.id" [style.--c]="e.color" (click)="emotion.set(e.id)">
           <span class="dot"></span>{{ i18n.t(emotionKey(e.id)) }}
@@ -20,7 +25,13 @@
         <input type="range" min="1" max="10" [value]="intensity()" (input)="intensity.set(+$any($event.target).value)" />
       </label>
 
-      @if (!showChain()) {
+      @if (happy()) {
+        <label class="field">
+          <span class="field-label">{{ i18n.t('log.happyTitle') }}</span>
+          <textarea rows="3" [placeholder]="i18n.t('log.happyPh')" [value]="note()"
+                    (input)="note.set($any($event.target).value)"></textarea>
+        </label>
+      } @else if (!showChain()) {
         <button type="button" class="link" (click)="showChain.set(true)">{{ i18n.t('log.addChain') }}</button>
       } @else {
         <div class="chain">
@@ -75,10 +86,12 @@
           <app-chip-picker [label]="i18n.t('log.tags')" [options]="store.tags()" [multiple]="true" [(selected)]="tags"
                            [addPlaceholder]="i18n.t('chips.newTag')" (added)="store.addCustom('tag', $event)" />
         </div>
-        <label class="field">
-          <span class="field-label">{{ i18n.t('log.note') }}</span>
-          <textarea rows="2" [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
-        </label>
+        @if (!happy()) {
+          <label class="field">
+            <span class="field-label">{{ i18n.t('log.note') }}</span>
+            <textarea rows="2" [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
+          </label>
+        }
       </details>
 
       <button type="button" class="btn primary wide" [disabled]="!canSave()" (click)="save()">{{ i18n.t('log.save') }}</button>
@@ -96,10 +109,13 @@
         <li class="item">
           <span class="dot" [style.background]="emotionById(e.emotion).color"></span>
           <div class="grow">
-            <div><strong>{{ i18n.t(emotionKey(e.emotion)) }}</strong> <span class="muted">· {{ e.intensity }}/10</span></div>
+            <div><strong>{{ i18n.t(emotionKey(e.emotion)) }}</strong><span class="muted">&nbsp;· {{ e.intensity }}/10</span></div>
             <time class="when" [attr.datetime]="e.createdAt">{{ entryDateTime(e.createdAt, i18n.locale()) }}</time>
             @if (e.triggers.length) {
               <div class="muted small">{{ labels(e.triggers) }}@if (e.reactions.length) { → {{ labels(e.reactions) }} }@if (e.paused) { · {{ i18n.t('log.pausedMark') }} }</div>
+            }
+            @if (isPositive(e.emotion) && e.note) {
+              <p class="moment">{{ e.note }}</p>
             }
           </div>
           <button type="button" class="icon" [attr.aria-label]="i18n.t('log.delete')" (click)="store.removeEntry(e.id)">×</button>
