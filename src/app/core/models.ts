@@ -42,24 +42,34 @@ export const isPositive = (id: EmotionId): boolean => emotionById(id).positive;
 
 // Los valores predefinidos se guardan como claves de traducción (p. ej. 'trigger.social'),
 // así se muestran en el idioma elegido. Los que añade la usuaria se guardan como texto.
+// Primero opciones generales de la vida emocional; después las ligadas a una persona concreta.
 export const DEFAULT_TRIGGERS: readonly I18nKey[] = [
-  'trigger.social', 'trigger.noReply', 'trigger.memory', 'trigger.withOther', 'trigger.message', 'trigger.aloneNight',
+  'trigger.work', 'trigger.family', 'trigger.friends', 'trigger.love', 'trigger.conflict',
+  'trigger.socialMedia', 'trigger.health', 'trigger.tired', 'trigger.money', 'trigger.change',
+  'trigger.comparison', 'trigger.memory', 'trigger.aloneNight',
+  'trigger.social', 'trigger.noReply', 'trigger.withOther', 'trigger.message',
 ];
 
 /** Reacciones sugeridas. Las de HEALTHY_REACTIONS cuentan como "cadena cortada" */
 export const DEFAULT_REACTIONS: readonly I18nKey[] = [
-  'reaction.replyBadly', 'reaction.insist', 'reaction.checkSocial', 'reaction.isolate',
-  'reaction.cry', 'reaction.talk', 'reaction.breathe', 'reaction.journal',
+  'reaction.replyBadly', 'reaction.overthink', 'reaction.avoid', 'reaction.scroll', 'reaction.insist',
+  'reaction.checkSocial', 'reaction.isolate',
+  'reaction.cry', 'reaction.talk', 'reaction.breathe', 'reaction.move', 'reaction.journal',
 ];
 
 export const HEALTHY_REACTIONS: ReadonlySet<string> = new Set<I18nKey>([
-  'reaction.talk', 'reaction.breathe', 'reaction.journal',
+  'reaction.talk', 'reaction.breathe', 'reaction.move', 'reaction.journal',
 ]);
 
-/** Señales de abandono que se pueden marcar en un registro */
+/**
+ * Sensaciones de fondo (generales y de miedo al abandono) que se pueden marcar en un registro.
+ * (Se guardan en el campo `abandonment` por compatibilidad con los datos ya guardados.)
+ */
 export const ABANDONMENT_SIGNALS: readonly I18nKey[] = [
-  'signal.fearLeaving', 'signal.needCheck', 'signal.notEnough', 'signal.ignored', 'signal.needConfirm',
+  'signal.overwhelmed', 'signal.notEnough', 'signal.rejected', 'signal.selfCritical',
+  'signal.lostControl', 'signal.fearLeaving', 'signal.ignored', 'signal.needCheck', 'signal.needConfirm',
 ];
+
 
 export interface EmotionEntry {
   id: string;
