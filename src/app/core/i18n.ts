@@ -154,6 +154,8 @@ const es = {
   'crisis.breathe': 'Mientras tanto: inspira mientras el círculo crece, suelta el aire mientras se encoge.',
   'crisis.help': 'Si sientes que estás en peligro, llama al 112. En España también tienes la línea 024, gratuita y disponible las 24 horas.',
   'crisis.back': '← Volver',
+  'crisis.remember': 'Un momento bonito tuyo',
+  'crisis.another': 'Otro',
 
   'account.title': 'Ajustes',
   'account.syncError': 'No se pudo sincronizar. Tus datos siguen guardados en este dispositivo.',
@@ -329,6 +331,8 @@ const en: Record<I18nKey, string> = {
   'crisis.breathe': 'Meanwhile: breathe in as the circle grows, breathe out as it shrinks.',
   'crisis.help': 'If you feel you are in danger, call 112. In Spain you can also call 024, free and available 24 hours.',
   'crisis.back': '← Back',
+  'crisis.remember': 'A good moment of yours',
+  'crisis.another': 'Another one',
 
   'account.title': 'Settings',
   'account.syncError': "Couldn't sync. Your data is still saved on this device.",
